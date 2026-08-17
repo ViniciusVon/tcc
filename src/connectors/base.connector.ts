@@ -29,4 +29,29 @@ export abstract class BaseConnector implements Connector {
   protected onlyDigits(s: string): string {
     return s.replace(/\D/g, '');
   }
+
+  /**
+   * Normaliza data para ISO-8601 (yyyy-MM-dd), único formato aceito pela
+   * função date() do Cypher e contrato declarado nos DTOs.
+   *
+   * Aceita o dd/MM/yyyy que o Portal da Transparência devolve e deixa
+   * passar o que já vier em ISO (BrasilAPI). Formato irreconhecível vira
+   * undefined em vez de derrubar a query: o PersistenceService grava via
+   * coalesce(), então o valor já existente no nó é preservado.
+   */
+  protected toIsoDate(value?: string | null): string | undefined {
+    if (!value) return undefined;
+    const s = value.trim();
+
+    const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (br) {
+      const [, dd, mm, yyyy] = br;
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+
+    this.logger.warn(`Data em formato não reconhecido, ignorada: "${s}"`);
+    return undefined;
+  }
 }
