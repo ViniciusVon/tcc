@@ -78,6 +78,34 @@ export class Neo4jService {
     }
   }
 
+  /**
+   * Executa em transação implícita (auto-commit) e devolve os contadores de
+   * escrita apurados pelo próprio servidor.
+   *
+   * Queries com `CALL { ... } IN TRANSACTIONS` só rodam assim: o servidor as
+   * recusa dentro da transação explícita aberta por `write()`, já que o
+   * ponto do construtor é justamente abrir várias transações internas.
+   *
+   * Os contadores vêm do summary porque uma query que delega a escrita ao
+   * subquery batched não tem como devolver a contagem via RETURN.
+   */
+  async runInTransactions(
+    cypher: string,
+    params: Record<string, unknown> = {},
+  ): Promise<{ nodesDeleted: number; relationshipsDeleted: number }> {
+    const s = this.getSession(session.WRITE);
+    try {
+      const result = await s.run(cypher, this.normalizeParams(params));
+      const updates = result.summary.counters.updates();
+      return {
+        nodesDeleted: updates.nodesDeleted,
+        relationshipsDeleted: updates.relationshipsDeleted,
+      };
+    } finally {
+      await s.close();
+    }
+  }
+
   async close(): Promise<void> {
     await this.driver.close();
   }

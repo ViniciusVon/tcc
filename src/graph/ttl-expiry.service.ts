@@ -19,30 +19,26 @@ export class TtlExpiryService {
   }
 
   async runOnce(): Promise<{ nodesDeleted: number; relsDeleted: number }> {
-    const [{ nodesDeleted }] = await this.neo4j.write<{ nodesDeleted: number }>(
+    // O stream de linhas vai direto para o CALL: é sobre essas linhas que o
+    // servidor forma os lotes. Um collect() antes reduziria tudo a uma única
+    // linha e o batching viraria letra morta.
+    const nodes = await this.neo4j.runInTransactions(
       `
       MATCH (n:CacheNode) WHERE n.expiresAt < datetime()
-      WITH collect(n) AS expired
-      CALL {
-        WITH expired
-        UNWIND expired AS n DETACH DELETE n
-      } IN TRANSACTIONS OF 500 ROWS
-      RETURN size(expired) AS nodesDeleted
+      CALL { WITH n DETACH DELETE n } IN TRANSACTIONS OF 500 ROWS
       `,
     );
 
-    const [{ relsDeleted }] = await this.neo4j.write<{ relsDeleted: number }>(
+    const rels = await this.neo4j.runInTransactions(
       `
       MATCH ()-[r]->()
       WHERE r.expiresAt IS NOT NULL AND r.expiresAt < datetime()
-      WITH collect(r) AS expired
-      CALL {
-        WITH expired
-        UNWIND expired AS r DELETE r
-      } IN TRANSACTIONS OF 500 ROWS
-      RETURN size(expired) AS relsDeleted
+      CALL { WITH r DELETE r } IN TRANSACTIONS OF 500 ROWS
       `,
     );
+
+    const nodesDeleted = nodes.nodesDeleted;
+    const relsDeleted = rels.relationshipsDeleted;
 
     this.logger.log(`TTL expiry: nodes=${nodesDeleted} rels=${relsDeleted}`);
     return { nodesDeleted, relsDeleted };
