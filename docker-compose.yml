@@ -1,0 +1,59 @@
+services:
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: gateway-neo4j
+    restart: unless-stopped
+    ports:
+      - "${NEO4J_HTTP_PORT:-7474}:7474"   # Neo4j Browser
+      - "${NEO4J_BOLT_PORT:-7687}:7687"   # Bolt
+    environment:
+      # NEO4J_AUTH é tratada à parte pela imagem. Qualquer OUTRA variável
+      # NEO4J_* é lida como configuração do servidor: passar NEO4J_PASSWORD
+      # aqui viraria a setting inexistente "PASSWORD" e a validação estrita
+      # derruba o container na inicialização.
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?defina NEO4J_PASSWORD no .env}
+      # Dimensionamento modesto, para caber junto da IDE em uma máquina de
+      # desenvolvimento. Reveja antes de medir desempenho com base grande.
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1G
+      NEO4J_server_memory_pagecache_size: 512m
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      # cypher-shell já vem na imagem; só responde depois que o Bolt aceita
+      # autenticação, que é a condição que a API realmente precisa.
+      # A senha é interpolada pelo compose (um $), não lida do ambiente do
+      # container — ver a nota sobre NEO4J_* acima.
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p '${NEO4J_PASSWORD}' 'RETURN 1' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 40s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gateway-api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      # Dentro da rede do compose o host é o nome do serviço, não localhost.
+      # Declarado aqui porque `environment` tem precedência sobre `env_file`,
+      # onde NEO4J_URI aponta para a instalação local da máquina.
+      NEO4J_URI: neo4j://neo4j:7687
+      PORT: 3000
+      MIGRATIONS_PATH: /app/migrations
+    depends_on:
+      neo4j:
+        # Sem isso a API sobe antes do banco aceitar conexão e morre no
+        # verifyConnectivity() do driver.
+        condition: service_healthy
+
+volumes:
+  neo4j_data:
+  neo4j_logs:
