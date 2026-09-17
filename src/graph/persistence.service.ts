@@ -178,9 +178,33 @@ export class PersistenceService {
     }
 
     for (const link of result.entitySanctions) {
+      // Quando a fonte identifica a entidade sancionada, garantimos que ela
+      // exista antes de ligar a aresta. O ON CREATE SET é deliberado: se o
+      // nó já veio da Receita, seu source e seu TTL (mais longos) não podem
+      // ser rebaixados pelo stub da fonte de sanções.
+      const ensure =
+        link.entityLabel === 'Company'
+          ? `MERGE (entity:Company {cnpj: $key})
+             ON CREATE SET entity:CacheNode,
+                           entity.razaoSocial = $entityName,
+                           entity.situacao = 'DESCONHECIDA',
+                           entity.source = $source,
+                           entity.fetchedAt = datetime($now),
+                           entity.expiresAt = datetime($now) + duration({seconds: $entityTtl})`
+          : link.entityLabel === 'Person'
+          ? `MERGE (entity:Person {cpfMascarado: $key})
+             ON CREATE SET entity:CacheNode,
+                           entity.nome = $entityName,
+                           entity.classificacao = 'NATURAL',
+                           entity.source = $source,
+                           entity.fetchedAt = datetime($now),
+                           entity.expiresAt = datetime($now) + duration({seconds: $entityTtl})`
+          : `MATCH (entity) WHERE entity.cpfMascarado = $key OR entity.cnpj = $key`;
+
       await this.neo4j.write(
         `
-        MATCH (entity) WHERE entity.cpfMascarado = $key OR entity.cnpj = $key
+        ${ensure}
+        WITH entity
         MATCH (s:Sanction {id: $sid})
         MERGE (entity)-[r:HAS_SANCTION]->(s)
         SET r.source = $source,
@@ -188,7 +212,11 @@ export class PersistenceService {
             r.expiresAt = datetime($now) + duration({seconds: $ttl})
         `,
         {
-          key: link.entityKey, sid: link.sanctionId, source, now,
+          key: link.entityKey,
+          sid: link.sanctionId,
+          entityName: link.entityName,
+          entityTtl: this.ttl.for(link.entityLabel ?? 'Company', source),
+          source, now,
           ttl: this.ttl.for('Sanction', source),
         },
       );

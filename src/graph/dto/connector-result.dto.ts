@@ -25,7 +25,19 @@ export interface ConnectorResult {
     rel: PartnershipDto;
   }[];
   sanctions: SanctionDto[];
-  entitySanctions: { entityKey: string; sanctionId: string }[];
+  /**
+   * Vínculo entidade→sanção. `entityLabel` e `entityName` permitem que o
+   * PersistenceService crie a entidade sancionada caso ela ainda não exista
+   * no grafo — situação normal quando a consulta passou por CEIS/CNEP mas
+   * não pela Receita, ou quando a sanção é de CPF. Sem isso o MATCH falha
+   * silenciosamente e a aresta HAS_SANCTION nunca chega a ser criada.
+   */
+  entitySanctions: {
+    entityKey: string;
+    sanctionId: string;
+    entityLabel?: 'Company' | 'Person';
+    entityName?: string;
+  }[];
   processes: ProcessDto[];
   entityProcesses: { entityKey: string; processNumero: string; role: ProcessRole }[];
 }
