@@ -20,7 +20,21 @@ export class TtlConfigService {
     'Partnership:RECEITA_FEDERAL': 30 * 24 * 3600,
     'Sanction:CEIS': 7 * 24 * 3600,
     'Sanction:CNEP': 7 * 24 * 3600,
+
+    // Entidade sancionada criada como stub por CEIS/CNEP quando ainda não
+    // foi vista pela Receita. Acompanha o TTL da sanção que a originou.
+    'Company:CEIS': 7 * 24 * 3600,
+    'Company:CNEP': 7 * 24 * 3600,
+    'Person:CEIS': 7 * 24 * 3600,
+    'Person:CNEP': 7 * 24 * 3600,
     'Process:PORTAL_TRANSPARENCIA': 14 * 24 * 3600,
+
+    // Validade do registro de ingestão (:FetchLog) consultado pelo
+    // CacheService. Espelha o TTL do dado primário de cada fonte: enquanto
+    // o dado da fonte vale, a pergunta a ela não precisa ser repetida.
+    'Fetch:RECEITA_FEDERAL': 30 * 24 * 3600,
+    'Fetch:CEIS': 7 * 24 * 3600,
+    'Fetch:CNEP': 7 * 24 * 3600,
   };
 
   private readonly fallback = 7 * 24 * 3600;
