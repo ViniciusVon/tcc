@@ -3,11 +3,17 @@
   "version": "0.1.0",
   "description": "Gateway de Inteligência Cadastral — TCC IESB. NestJS + Neo4j.",
   "license": "MIT",
+  "author": "Vinícius von Glehn Severo",
   "scripts": {
     "build": "nest build",
     "start": "nest start",
     "start:dev": "nest start --watch",
-    "start:debug": "nest start --debug --watch"
+    "start:debug": "nest start --debug --watch",
+    "migrate": "ts-node -r tsconfig-paths/register src/graph/migrate.cli.ts",
+    "migrate:prod": "node dist/graph/migrate.cli.js",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f api"
   },
   "dependencies": {
     "@nestjs/axios": "^3.0.2",

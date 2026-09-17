@@ -148,3 +148,47 @@ Pronto — o orquestrador passa a chamá-lo em paralelo nas próximas consultas.
 - **Score reproduzível.** A fórmula em `ScoringService` é puramente
   topológica e não depende de pesos calibrados, o que viabiliza a
   validação contra casos conhecidos (Etapa 4 do cronograma).
+
+## Subindo com Docker
+
+Sobe a API e o Neo4j juntos, sem instalar o banco na máquina. Resolve também
+o caso de nome de usuário do Windows com acento, que quebra o Neo4j Desktop:
+o banco passa a rodar dentro do container.
+
+```bash
+cp .env.example .env     # ajuste NEO4J_PASSWORD e PT_API_KEY
+npm run docker:up        # docker compose up -d --build
+npm run docker:logs      # acompanha a API
+npm run docker:down
+```
+
+- API em `http://localhost:3000`, Neo4j Browser em `http://localhost:7474`.
+- Para não conflitar com um Neo4j já instalado, defina `NEO4J_HTTP_PORT`,
+  `NEO4J_BOLT_PORT` e `PORT` no `.env`.
+- `NEO4J_URI` é sobrescrito no compose para `neo4j://neo4j:7687`: dentro da
+  rede do compose o host é o nome do serviço, não `localhost`.
+- O `.env` não entra na imagem (está no `.dockerignore`); as variáveis são
+  injetadas via `env_file`.
+
+## Migrations
+
+O DDL Cypher fica em `migrations/*.cypher`, aplicado em ordem de nome e
+registrado em nós `:Migration`. Substitui o antigo `SchemaService`, que
+mantinha as constraints em arrays no código.
+
+```bash
+npm run migrate          # aplica as pendentes (dev, via ts-node)
+npm run migrate:prod     # idem, a partir de dist/
+```
+
+Por padrão a API também aplica as pendentes no boot; `MIGRATIONS_AUTO_RUN=false`
+desliga esse comportamento.
+
+Cada arquivo guarda um checksum SHA-256. Editar uma migration já aplicada
+aborta a inicialização: o arquivo alterado nunca voltaria a rodar e o banco
+ficaria divergente do repositório sem nenhum sinal. Para mudar o esquema,
+crie um arquivo novo.
+
+Um comando por vez, em transação implícita — o Neo4j não permite misturar
+comandos de esquema e de dados na mesma transação. Por isso uma migration com
+vários comandos não é atômica, e os arquivos usam `IF NOT EXISTS`.
