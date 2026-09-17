@@ -3,7 +3,8 @@ import { HttpModule } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { TtlConfigService } from './ttl.config';
 import { ConnectorRegistry } from './connector.registry';
-import { PortalTransparenciaConnector } from './implementations/portal-transparencia.connector';
+import { CeisConnector } from './implementations/ceis.connector';
+import { CnepConnector } from './implementations/cnep.connector';
 import { ReceitaFederalConnector } from './implementations/receita-federal.connector';
 
 @Module({
@@ -23,8 +24,9 @@ import { ReceitaFederalConnector } from './implementations/receita-federal.conne
   ],
   providers: [
     TtlConfigService,
-    PortalTransparenciaConnector,
     ReceitaFederalConnector,
+    CeisConnector,
+    CnepConnector,
     ConnectorRegistry,
   ],
   exports: [TtlConfigService, ConnectorRegistry],

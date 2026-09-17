@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Connector } from './connector.interface';
-import { PortalTransparenciaConnector } from './implementations/portal-transparencia.connector';
+import { CeisConnector } from './implementations/ceis.connector';
+import { CnepConnector } from './implementations/cnep.connector';
 import { ReceitaFederalConnector } from './implementations/receita-federal.connector';
 
 /**
@@ -16,10 +17,13 @@ export class ConnectorRegistry {
 
   constructor(
     private readonly config: ConfigService,
-    pt: PortalTransparenciaConnector,
     rf: ReceitaFederalConnector,
+    ceis: CeisConnector,
+    cnep: CnepConnector,
   ) {
-    this.all = [pt, rf];
+    // A Receita vem primeiro por trazer as entidades estruturais; CEIS e
+    // CNEP apenas as anexam sanções.
+    this.all = [rf, ceis, cnep];
   }
 
   /** Conectores ativos para esta consulta (filtrados por env). */
