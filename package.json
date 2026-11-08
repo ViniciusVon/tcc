@@ -13,7 +13,13 @@
     "migrate:prod": "node dist/graph/migrate.cli.js",
     "docker:up": "docker compose up -d --build",
     "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f api"
+    "docker:logs": "docker compose logs -f api",
+    "bench:seed": "ts-node bench/seed.ts",
+    "bench:limpar": "ts-node bench/seed.ts --limpar",
+    "bench:travessia": "ts-node bench/traversal.ts",
+    "bench:cache": "ts-node bench/cache.ts",
+    "bench:ttl": "ts-node bench/ttl.ts",
+    "bench:carga": "ts-node bench/carga.ts"
   },
   "dependencies": {
     "@nestjs/axios": "^3.0.2",

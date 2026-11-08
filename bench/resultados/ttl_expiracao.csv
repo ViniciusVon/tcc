@@ -1,0 +1,6 @@
+cenario,fonte,vencimento_dias,antes,depois,esperado,resultado
+sancao vencida,CEIS,-1,40,0,removido,ok
+sancao vigente,CNEP,5,25,25,preservado,ok
+pessoa vencida,RECEITA_FEDERAL,-30,30,0,removido,ok
+pessoa vigente,RECEITA_FEDERAL,10,20,20,preservado,ok
+registro de ingestao,CEIS,-2,15,0,removido,ok
